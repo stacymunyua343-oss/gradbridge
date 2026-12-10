@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Interests | GradBridge{% endblock %}
+
+{% block content %}
+<section class="hero" aria-labelledby="interests-title">
+    <p class="eyebrow">Personalize your bridge</p>
+    <h1 id="interests-title">Your interests</h1>
+    <p>Choose the fields you want to explore. GradBridge uses these preferences to rank events, jobs, short courses, and certifications.</p>
+</section>
+
+{% if messages %}
+    {% for message in messages %}<p class="notice notice-success" role="status">{{ message }}</p>{% endfor %}
+{% endif %}
+
+{% if suggested_interests %}
+<section class="panel panel-accent" aria-labelledby="suggested-interests-title">
+    <div class="panel-heading">
+        <h2 id="suggested-interests-title">Suggested from your course</h2>
+        <p>Based on your profile: {{ student.course }}</p>
+    </div>
+    <div class="tag-list">
+        {% for item in suggested_interests %}<span class="tag">{{ item.name }}</span>{% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<section class="panel" aria-labelledby="interest-picker-title">
+    <div class="panel-heading">
+        <h2 id="interest-picker-title">Choose your interests</h2>
+        <p>Select any number of areas, or add a custom interest below.</p>
+    </div>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <fieldset class="interest-picker">
+            <legend class="sr-only">Available interests</legend>
+            {% for checkbox in form.interests %}
+            <label class="interest-option">
+                {{ checkbox.tag }}
+                <span>{{ checkbox.choice_label }}</span>
+            </label>
+            {% empty %}
+            <p class="empty-state">The interest catalog is empty. Run the seed command to load suggested areas.</p>
+            {% endfor %}
+        </fieldset>
+        {% for error in form.interests.errors %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endfor %}
+        <div class="form-field">
+            {{ form.custom_interests.label_tag }}
+            {{ form.custom_interests }}
+            <p class="field-help">{{ form.custom_interests.help_text }}</p>
+            {% for error in form.custom_interests.errors %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endfor %}
+        </div>
+        <button class="button button-primary" type="submit">Save interests</button>
+    </form>
+</section>
+
+<section class="panel" aria-labelledby="interest-catalog-title">
+    <div class="panel-heading">
+        <h2 id="interest-catalog-title">Explore the catalog</h2>
+        <p>Interests connect to career events, jobs, learning resources, and certifications.</p>
+    </div>
+    <div class="grid-3">
+        {% for track in interest_tracks %}
+        <article class="stat-card">
+            <h3>{{ track.name }}</h3>
+            {% if track.description %}<p>{{ track.description }}</p>{% endif %}
+            <p class="stat-sub">{{ track.event_count }} events · {{ track.job_count }} jobs · {{ track.cert_count }} certifications</p>
+            {% if track.pk in saved_interest_ids %}<span class="tag tag-match">Following</span>{% endif %}
+        </article>
+        {% empty %}
+        <p class="empty-state" role="status">No interest areas are available yet.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

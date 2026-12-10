@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Student Dashboard | GradBridge{% endblock %}
+
+{% block content %}
+    <section class="hero" aria-labelledby="dashboard-title">
+        <span class="eyebrow">Your GradBridge Student Hub</span>
+        <h1 id="dashboard-title">
+            {% if student and student.full_name %}
+                Welcome back, {{ student.full_name }}
+            {% else %}
+                Your Student Bridge to the Career World
+            {% endif %}
+        </h1>
+        <p>
+            Keep your student details up to date and watch your GPA, professional certifications,
+            CV insights, and matched opportunities work together seamlessly.
+        </p>
+    </section>
+
+    {% if messages %}
+        {% for message in messages %}
+            <p class="notice notice-success" role="status">{{ message }}</p>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Snapshot KPIs -->
+    <section class="grid-4" aria-label="Career readiness snapshot">
+        <article class="stat-card">
+            <p class="stat-label">Student Profile</p>
+            <p class="stat-value">
+                {% if student %}{{ student.profile_completion_percent }}%{% else %}0%{% endif %}
+            </p>
+            <p class="stat-sub">
+                {% if student and student.course %}{{ student.course }}{% else %}Add your course &amp; year below{% endif %}
+            </p>
+        </article>
+        <article class="stat-card">
+            <p class="stat-label">Academic GPA</p>
+            <p class="stat-value">
+                {% if gpa_summary and gpa_summary.gpa != None %}{{ gpa_summary.gpa|floatformat:2 }}{% else %}—{% endif %}
+            </p>
+            <p class="stat-sub">
+                <a href="{% url 'academictracker' %}">
+                    {% if gpa_summary and gpa_summary.gpa != None %}{{ gpa_summary.standing }}{% else %}Open Academic Tracker{% endif %}
+                </a>
+            </p>
+        </article>
+        <article class="stat-card">
+            <p class="stat-label">Certifications</p>
+            <p class="stat-value">{{ tracked_certifications|length }}</p>
+            <p class="stat-sub">
+                <a href="{% url 'academictracker' %}">Track &amp; discover recommendations</a>
+            </p>
+        </article>
+        <article class="stat-card">
+            <p class="stat-label">Latest CV Score</p>
+            <p class="stat-value">{% if last_cv_score != None %}{{ last_cv_score }}/100{% else %}—{% endif %}</p>
+            <p class="stat-sub">
+                <a href="{% url 'CVreviewer' %}">{% if last_cv_score != None %}Review again with coach{% else %}Try our warm CV Reviewer{% endif %}</a>
+            </p>
+        </article>
+    </section>
+
+    <!-- Student Details & Interests Form (React-powered with Django fallback) -->
+    <section class="panel panel-accent" aria-labelledby="personalise-title">
+        <div class="panel-heading">
+            <h2 id="personalise-title">
+                {% if student and student.has_profile_details %}
+                    Your Student Details &amp; Career Interests
+                {% else %}
+                    Fill in Your Student Details &amp; Choose your interests
+                {% endif %}
+            </h2>
+            <p>
+                Enter your name, course, year of study, and student or personal email. Everything you enter
+                syncs directly with your Academic Tracker, CV Reviewer, Jobs, Events, and Articles.
+            </p>
+        </div>
+
+        {% if not student %}
+            <p class="field-help" style="margin-bottom: 1rem;">
+                Prefer the standalone profile form? <a href="{% url 'student_details' %}">Choose your interests here</a>.
+            </p>
+        {% else %}
+            <div class="badge-row" style="margin-bottom: 1rem;">
+                {% if student.year_of_study %}<span class="tag">{{ student.year_of_study }}</span>{% endif %}
+                {% if student.student_email %}<span class="tag tag-match">Student email: {{ student.student_email }}</span>{% endif %}
+                {% if student.personal_email %}<span class="tag tag-amber">Personal email: {{ student.personal_email }}</span>{% endif %}
+                <a class="chip" href="{% url 'student_details' %}">Full profile page</a>
+            </div>
+        {% endif %}
+
+        {{ dashboard_profile_data|json_script:"dashboard-profile-data" }}
+        <div id="react-dashboard-profile">
+            <form method="post" action="{% url 'dashboard' %}">
+                {% csrf_token %}
+                <div class="form-grid">
+                    <div class="form-field">{{ form.full_name.label_tag }}{{ form.full_name }}</div>
+                    <div class="form-field">{{ form.course.label_tag }}{{ form.course }}</div>
+                    <div class="form-field">{{ form.year_of_study.label_tag }}{{ form.year_of_study }}</div>
+                    <div class="form-field">{{ form.student_email.label_tag }}{{ form.student_email }}</div>
+                    <div class="form-field full-width">{{ form.personal_email.label_tag }}{{ form.personal_email }}</div>
+                </div>
+                <fieldset style="border: 1px solid var(--gb-line); border-radius: 0.7rem; padding: 1rem; margin: 1rem 0;">
+                    <legend style="font-weight: 700;">{{ form.interests.label }}</legend>
+                    {{ form.interests }}
+                </fieldset>
+                <button class="button button-primary" type="submit">Save Student Details</button>
+            </form>
+        </div>
+    </section>
+
+    {% if saved_interest_names %}
+        <p class="personalisation-note">
+            Showing a personalised career bridge feed for: <strong>{{ saved_interest_names }}</strong>
+            — powered by your saved interests, Academic Tracker, and CV insights.
+        </p>
+    {% endif %}
+
+    <!-- Recommended Certifications Snapshot -->
+    {% if recommended_certifications %}
+        <section class="feed-section" aria-labelledby="dashboard-certs-title">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem;">
+                <h2 id="dashboard-certs-title">Recommended Professional Certifications</h2>
+                <a href="{% url 'academictracker' %}">Manage GPA &amp; certifications →</a>
+            </div>
+            <div class="grid-3">
+                {% for entry in recommended_certifications %}
+                    <article class="cert-card">
+                        <div>
+                            <span class="tag">{{ entry.certification.level }}</span>
+                            <h3>{{ entry.certification.name }}</h3>
+                            <p class="cert-meta">{{ entry.certification.provider }} · {{ entry.certification.duration }}</p>
+                            <div class="badge-row">
+                                {% for reason in entry.reasons %}
+                                    <span class="tag tag-match">{{ reason }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <a class="button button-secondary button-sm" href="{% url 'academictracker' %}">Track in Academic Tracker</a>
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+
+    <!-- Personalized Opportunities Grid -->
+    <section class="feed-section" aria-labelledby="dashboard-jobs-title">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem;">
+            <h2 id="dashboard-jobs-title">Jobs &amp; Graduate Opportunities</h2>
+            <a href="{% url 'jobs' %}">View all jobs →</a>
+        </div>
+        {% if jobs %}
+            <div class="grid-3">
+                {% for job in jobs %}
+                    <article class="card job-card">
+                        <h3 style="margin-top: 0;">{{ job.title }}</h3>
+                        <p class="item-meta">{{ job.company }} · {{ job.get_job_type_display }} · {{ job.location }}</p>
+                        {% if job.deadline %}<p class="job-deadline">Apply by {{ job.deadline|date:"d M Y" }}</p>{% endif %}
+                        <div class="form-actions" style="margin-top: 0.75rem;">
+                            {% if job.apply_link %}
+                                <a class="button button-primary button-sm" href="{{ job.apply_link }}" target="_blank" rel="noopener noreferrer">View role</a>
+                            {% endif %}
+                            <a class="button button-secondary button-sm" href="{% url 'CVreviewer' %}?job={{ job.pk }}">Check CV fit</a>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="panel">No jobs match this interest set yet.</p>
+        {% endif %}
+    </section>
+
+    <section class="feed-section" aria-labelledby="dashboard-events-title">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem;">
+            <h2 id="dashboard-events-title">Upcoming Events</h2>
+            <a href="{% url 'events' %}">View all events →</a>
+        </div>
+        {% if events %}
+            <div class="grid-3">
+                {% for event in events %}
+                    <article class="card event-card">
+                        <h3 style="margin-top: 0;">{{ event.title }}</h3>
+                        <p class="item-meta event-date">{{ event.date|date:"D, d M Y H:i" }} · {{ event.location }}</p>
+                        <p>{{ event.description|truncatewords:26 }}</p>
+                        {% if event.link %}<a class="item-link" href="{{ event.link }}" target="_blank" rel="noopener noreferrer">Event details →</a>{% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="panel">No upcoming events match this interest set yet.</p>
+        {% endif %}
+    </section>
+
+    <section class="feed-section" aria-labelledby="dashboard-articles-title">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem;">
+            <h2 id="dashboard-articles-title">Articles &amp; Research</h2>
+            <a href="{% url 'articles' %}">View all articles →</a>
+        </div>
+        {% if articles %}
+            <div class="grid-3">
+                {% for article in articles %}
+                    <article class="card">
+                        <h3 style="margin-top: 0;"><a href="{{ article.url }}" target="_blank" rel="noopener noreferrer">{{ article.title }}</a></h3>
+                        <p class="item-meta">{{ article.get_kind_display }} · {{ article.source }}</p>
+                        <p>{{ article.summary|truncatewords:28 }}</p>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="panel">No articles match this interest set yet.</p>
+        {% endif %}
+    </section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/gradbridge-react.js' %}"></script>
+{% endblock %}

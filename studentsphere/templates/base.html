@@ -1,0 +1,95 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'images/Gbridge.png' %}">
+    <title>{% block title %}GradBridge | Your Student Bridge to the Career World{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'cvreviewer.css' %}">
+    <link rel="stylesheet" href="{% static 'stylesheet/intereststyle.css' %}">
+    <link rel="stylesheet" href="{% static 'stylesheet/eventsstyle.css' %}">
+    <link rel="stylesheet" href="{% static 'stylesheet/jobsstyle.css' %}">
+    <link rel="stylesheet" href="{% static 'stylesheet/gradbridge.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    {% with url_name=request.resolver_match.url_name %}
+    <header class="site-header">
+        <div class="header-inner">
+            <a class="brand" href="{% url 'home' %}">
+                <img src="{% static 'images/Gbridge.png' %}" alt="GradBridge logo">
+                <span>
+                    GradBridge
+                    <span class="brand-tagline">Student Bridge to Career</span>
+                </span>
+            </a>
+            <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-navigation">
+                <span class="sr-only">Toggle main navigation</span>
+                <span aria-hidden="true">Menu</span>
+            </button>
+            <nav id="main-navigation" aria-label="Main navigation">
+                <a href="{% url 'home' %}" class="{% if url_name == 'home' %}active{% endif %}" {% if url_name == 'home' %}aria-current="page"{% endif %}>Home</a>
+                <a href="{% url 'dashboard' %}" class="{% if url_name == 'dashboard' %}active{% endif %}" {% if url_name == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+                <a href="{% url 'academictracker' %}" class="{% if url_name == 'academictracker' %}active{% endif %}" {% if url_name == 'academictracker' %}aria-current="page"{% endif %}>Academic Tracker</a>
+                <a href="{% url 'CVreviewer' %}" class="{% if url_name == 'CVreviewer' %}active{% endif %}" {% if url_name == 'CVreviewer' %}aria-current="page"{% endif %}>CV Reviewer</a>
+                <a href="{% url 'cv-templates' %}" class="{% if url_name == 'cv-templates' or url_name == 'cv-template-detail' %}active{% endif %}">CV Templates</a>
+                <a href="{% url 'jobs' %}" class="{% if url_name == 'jobs' %}active{% endif %}" {% if url_name == 'jobs' %}aria-current="page"{% endif %}>Jobs</a>
+                <a href="{% url 'events' %}" class="{% if url_name == 'events' %}active{% endif %}" {% if url_name == 'events' %}aria-current="page"{% endif %}>Events</a>
+                <a href="{% url 'articles' %}" class="{% if url_name == 'articles' %}active{% endif %}" {% if url_name == 'articles' %}aria-current="page"{% endif %}>Articles</a>
+                <a href="{% url 'interest' %}" class="{% if url_name == 'interest' %}active{% endif %}" {% if url_name == 'interest' %}aria-current="page"{% endif %}>Interests</a>
+                {% if student %}
+                <a href="{% url 'profile' %}" class="nav-profile-pill {% if url_name == 'profile' %}active{% endif %}">
+                    {% if student and student.full_name %}{{ student.full_name|truncatewords:2 }}{% else %}My Profile{% endif %}
+                </a>
+                <form method="post" action="{% url 'logout' %}" class="nav-logout-form">
+                    {% csrf_token %}
+                    <button class="nav-logout" type="submit">Sign out</button>
+                </form>
+                {% else %}
+                <a href="{% url 'login' %}">Sign in</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+    {% endwith %}
+
+    <main class="page-shell">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <div>
+                <strong>GradBridge</strong> — Your Future. Your Career. Your Bridge.
+                <div style="font-size: 0.86rem; opacity: 0.8; margin-top: 0.25rem;">
+                    Helping university students turn academic progress into career readiness.
+                </div>
+            </div>
+            <div class="footer-links">
+                <a href="{% url 'home' %}">About &amp; Mission</a>
+                <a href="{% url 'dashboard' %}">Student Dashboard</a>
+                <a href="{% url 'academictracker' %}">Academic Tracker</a>
+                <a href="{% url 'CVreviewer' %}">CV Reviewer</a>
+                <a href="{% url 'jobs' %}">Jobs</a>
+                <a href="{% url 'events' %}">Events</a>
+                <a href="{% url 'articles' %}">Articles</a>
+            </div>
+        </div>
+    </footer>
+
+    {% block extra_scripts %}{% endblock %}
+<script>
+    (function () {
+        const toggle = document.querySelector(".nav-toggle");
+        const nav = document.getElementById("main-navigation");
+        if (!toggle || !nav) return;
+        toggle.addEventListener("click", function () {
+            const expanded = toggle.getAttribute("aria-expanded") === "true";
+            toggle.setAttribute("aria-expanded", String(!expanded));
+            nav.classList.toggle("is-open", !expanded);
+        });
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}{{ template.title }} | GradBridge{% endblock %}
+
+{% block content %}
+    <p class="breadcrumb"><a href="{% url 'cv-templates' %}">Sample CV templates</a> / {{ template.title }}</p>
+    <section class="hero detail-hero" aria-labelledby="template-title">
+        <p class="eyebrow">{{ template.category }}</p>
+        <h1 id="template-title">{{ template.title }}</h1>
+        <p>{{ template.description }}</p>
+        <div class="card-actions">
+            <a class="button button-primary" href="{% url 'cv-template-download' slug=template.slug %}">Download this DOCX</a>
+            <a class="text-link" href="{% url 'cv-templates' %}">Back to all templates</a>
+        </div>
+    </section>
+
+    <article class="cv-preview" aria-label="CV template preview">
+        <header class="cv-preview-contact">
+            <h2>{{ template.name }}</h2>
+            {% for line in template.contact %}<p>{{ line }}</p>{% endfor %}
+        </header>
+        {% for section in template.sections %}
+            <section class="preview-section">
+                <h3>{{ section.heading }}</h3>
+                {% for paragraph in section.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+                {% for entry in section.entries %}
+                    <div class="preview-entry">
+                        <h4>{{ entry.title }}</h4>
+                        {% if entry.organization or entry.dates %}
+                            <p class="entry-meta">
+                                {% if entry.organization %}{{ entry.organization }}{% endif %}
+                                {% if entry.organization and entry.dates %} | {% endif %}
+                                {% if entry.dates %}{{ entry.dates }}{% endif %}
+                            </p>
+                        {% endif %}
+                        {% if entry.bullets %}
+                            <ul>{% for bullet in entry.bullets %}<li>{{ bullet }}</li>{% endfor %}</ul>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+                {% if section.bullets %}
+                    <ul>{% for bullet in section.bullets %}<li>{{ bullet }}</li>{% endfor %}</ul>
+                {% endif %}
+            </section>
+        {% endfor %}
+    </article>
+    <p class="resource-note">This preview is sample content. Keep the document single-column and replace all placeholders with truthful, relevant information.</p>
+{% endblock %}

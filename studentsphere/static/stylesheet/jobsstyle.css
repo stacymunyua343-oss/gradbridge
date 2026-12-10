@@ -1,0 +1,22 @@
+.job-deadline {
+    color: #382160;
+    font-weight: 700;
+}
+
+.job-apply-link {
+    display: inline-flex;
+    min-height: 2.5rem;
+    align-items: center;
+    margin-top: 0.6rem;
+    padding: 0.4rem 0.85rem;
+    color: #fff !important;
+    background: #4b2e83;
+    border-radius: 0.4rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.job-apply-link:hover,
+.job-apply-link:focus-visible {
+    background: #382160;
+}

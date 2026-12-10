@@ -1,0 +1,16 @@
+{% url filter_url_name as filter_base_url %}
+<nav class="filters" aria-label="Filter results by interest">
+    <span class="filters-label">Filter by interest</span>
+    <a class="chip {% if active == 'all' %}active{% endif %}" href="{{ filter_base_url }}?interest=all">All</a>
+    {% for interest in interests %}
+        <a class="chip {% if active == interest.slug or not active and interest.slug in saved_interest_slugs %}active{% endif %}" href="{{ filter_base_url }}?interest={{ interest.slug }}">{{ interest.name }}</a>
+    {% endfor %}
+</nav>
+{% if saved_interest_names and active == None %}
+    <p class="personalisation-note">
+        Showing results for your interests: <strong>{{ saved_interest_names }}</strong>
+        <span style="margin-left: 0.5rem; font-size: 0.88rem;">
+            (<a href="{% url 'dashboard' %}">Edit profile</a> · <a href="{% url 'academictracker' %}">Academic Tracker</a>)
+        </span>
+    </p>
+{% endif %}

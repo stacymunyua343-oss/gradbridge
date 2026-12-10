@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Sign in | GradBridge{% endblock %}
+
+{% block content %}
+<section class="hero" aria-labelledby="login-title">
+    <p class="eyebrow">Your next step starts here</p>
+    <h1 id="login-title">Sign in to GradBridge</h1>
+    <p>Use your email to open your student workspace.</p>
+</section>
+<section class="panel" aria-labelledby="email-login-title">
+    <h2 id="email-login-title">Continue with email</h2>
+    <p class="field-help">This starter uses an email-backed browser session. Add a verified identity provider before public deployment.</p>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="form-field">
+            {{ form.email.label_tag }}
+            {{ form.email }}
+            {{ form.email.errors }}
+        </div>
+        <button class="button button-primary" type="submit">Continue</button>
+    </form>
+</section>
+{% endblock %}

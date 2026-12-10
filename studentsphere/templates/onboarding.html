@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Set up your profile | GradBridge{% endblock %}
+
+{% block content %}
+<section class="hero" aria-labelledby="onboarding-title">
+    <p class="eyebrow">One-time profile setup</p>
+    <h1 id="onboarding-title">Tell us a little about you</h1>
+    <p>We use your study area to personalize career events, jobs, and learning recommendations.</p>
+</section>
+<section class="panel" aria-labelledby="profile-details-title">
+    <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="form-grid">
+            {% for field in form %}
+            <div class="form-field">
+                {{ field.label_tag }}
+                {{ field }}
+                {% if field.help_text %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
+                {% for error in field.errors %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+        <button class="button button-primary" type="submit">Save profile and continue</button>
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Articles and Research | GradBridge{% endblock %}
+
+{% block content %}
+    <section class="hero" aria-labelledby="articles-title">
+        <span class="eyebrow">Learn and grow</span>
+        <h1 id="articles-title">Articles and research papers</h1>
+        <p>
+            Read curated career guides and research aligned with your interests, course of study,
+            and professional certification roadmap.
+        </p>
+    </section>
+
+    {% include "_interest_filter.html" %}
+
+    <div
+        id="react-opportunity-search"
+        data-target-selector=".article-card"
+        data-placeholder="Search articles, guides, or research topics..."
+        data-types="{{ article_kinds|join:'|' }}"
+    ></div>
+
+    <section class="card-list" aria-label="Articles and research papers">
+        {% for article in articles %}
+            <article class="card article-card" data-item-type="{{ article.get_kind_display }}">
+                <h2><a href="{{ article.url }}" target="_blank" rel="noopener noreferrer">{{ article.title }}</a></h2>
+                <p class="item-meta">{{ article.get_kind_display }} · {{ article.source }}{% if article.published %} · {{ article.published|date:"d M Y" }}{% endif %}</p>
+                <p>{{ article.summary }}</p>
+                <div class="tag-list" aria-label="Article interests">
+                    {% for interest in article.interests.all %}<span class="tag">{{ interest.name }}</span>{% endfor %}
+                </div>
+            </article>
+        {% empty %}
+            <p class="empty-state" role="status">No articles match this interest yet.</p>
+        {% endfor %}
+    </section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/gradbridge-react.js' %}"></script>
+{% endblock %}

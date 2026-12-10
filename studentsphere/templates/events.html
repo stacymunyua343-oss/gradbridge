@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Events | GradBridge{% endblock %}
+
+{% block content %}
+    <section class="hero" aria-labelledby="events-title">
+        <span class="eyebrow">Explore opportunities</span>
+        <h1 id="events-title">Upcoming events</h1>
+        <p>
+            Workshops, career clinics, and industry networking sessions filtered to match your
+            student profile, Academic Tracker certifications, and CV insights.
+        </p>
+    </section>
+
+    <section class="panel" aria-label="Search and filter events">
+        <form class="discovery-form" method="get">
+            <div class="form-field">
+                <label for="event-search">Search events</label>
+                <input id="event-search" name="q" type="search" value="{{ query }}" placeholder="Title, topic, or location">
+            </div>
+            <div class="form-field">
+                <label for="event-tag">Interest</label>
+                <select id="event-tag" name="tag">
+                    <option value="">All interests</option>
+                    {% for interest in interests %}
+                    <option value="{{ interest.slug }}" {% if tag == interest.slug %}selected{% endif %}>{{ interest.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-field">
+                <label for="event-location">Location</label>
+                <input id="event-location" name="location" type="search" value="{{ location }}" placeholder="City or online">
+            </div>
+            <div class="form-field">
+                <label for="event-date">Date</label>
+                <select id="event-date" name="date">
+                    <option value="">Any upcoming date</option>
+                    <option value="week" {% if date_filter == "week" %}selected{% endif %}>Next 7 days</option>
+                    <option value="month" {% if date_filter == "month" %}selected{% endif %}>Next 30 days</option>
+                </select>
+            </div>
+            {% if active %}<input type="hidden" name="interest" value="{{ active }}">{% endif %}
+            <button class="button button-primary" type="submit">Apply filters</button>
+            <a class="button button-secondary" href="{% url 'events' %}?interest=all">All events</a>
+        </form>
+    </section>
+
+    {% include "_interest_filter.html" %}
+
+    <section class="card-list event-listing" aria-label="Upcoming events">
+        {% for event in events %}
+            <article class="card event-card">
+                <h2>{{ event.title }}</h2>
+                <span class="match-badge" aria-label="{{ event.match_score }} percent match">{{ event.match_score }}% match</span>
+                {% if event.match_reasons %}<p class="field-help">{{ event.match_reasons|join:" · " }}</p>{% endif %}
+                <p class="item-meta event-date">{{ event.date|date:"D, d M Y H:i" }} · {{ event.location }}</p>
+                <p>{{ event.description }}</p>
+                <div class="tag-list" aria-label="Event interests">
+                    {% for interest in event.interests.all %}<span class="tag">{{ interest.name }}</span>{% endfor %}
+                </div>
+                {% if event.link %}
+                    <a class="item-link" href="{{ event.link }}" target="_blank" rel="noopener noreferrer">Event details →</a>
+                {% endif %}
+            </article>
+        {% empty %}
+            <p class="empty-state" role="status">No events match this interest yet.</p>
+        {% endfor %}
+    </section>
+{% endblock %}
+

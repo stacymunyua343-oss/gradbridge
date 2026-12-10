@@ -1,0 +1,16 @@
+.event-listing {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: 1rem;
+}
+
+.event-date {
+    color: #382160;
+    font-weight: 700;
+}
+
+@media (max-width: 600px) {
+    .event-listing {
+        grid-template-columns: 1fr;
+    }
+}

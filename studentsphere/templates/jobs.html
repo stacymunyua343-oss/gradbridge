@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Jobs &amp; Graduate Opportunities | GradBridge{% endblock %}
+
+{% block content %}
+    <section class="hero" aria-labelledby="jobs-title">
+        <span class="eyebrow">Connected to your Academic Tracker &amp; CV</span>
+        <h1 id="jobs-title">Jobs and graduate opportunities</h1>
+        <p>
+            Browse roles filtered by your student interests, pursued certifications, and CV insights —
+            or click any chip to explore another career track.
+        </p>
+    </section>
+
+    <section class="panel" aria-label="Search and filter jobs">
+        <form class="discovery-form" method="get">
+            <div class="form-field">
+                <label for="job-search">Search opportunities</label>
+                <input id="job-search" name="q" type="search" value="{{ query }}" placeholder="Role, company, or skill">
+            </div>
+            <div class="form-field">
+                <label for="job-type">Opportunity type</label>
+                <select id="job-type" name="type">
+                    <option value="">All types</option>
+                    {% for type in job_types %}
+                    <option value="{{ type }}" {% if job_type == type %}selected{% endif %}>{{ type }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-field">
+                <label for="job-tag">Interest</label>
+                <select id="job-tag" name="tag">
+                    <option value="">All interests</option>
+                    {% for interest in interests %}
+                    <option value="{{ interest.slug }}" {% if tag == interest.slug %}selected{% endif %}>{{ interest.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-field">
+                <label for="job-location">Location</label>
+                <input id="job-location" name="location" type="search" value="{{ location }}" placeholder="City or remote">
+            </div>
+            {% if active %}<input type="hidden" name="interest" value="{{ active }}">{% endif %}
+            <button class="button button-primary" type="submit">Apply filters</button>
+            <a class="button button-secondary" href="{% url 'jobs' %}?interest=all">All listings</a>
+        </form>
+    </section>
+
+    {% include "_interest_filter.html" %}
+
+    <section class="card-list job-listing" aria-label="Job opportunities">
+        {% for entry in job_cards %}
+            {% with job=entry.job %}
+            <article class="card job-card" data-item-type="{{ job.get_job_type_display }}">
+                <h2>{{ job.title }}</h2>
+                <p class="item-meta">{{ job.company }} · {{ job.get_job_type_display }} · {{ job.location }}</p>
+                <span class="match-badge" aria-label="{{ entry.match_score }} percent match">{{ entry.match_score }}% match</span>
+                {% if job.description %}
+                    <p style="font-size: 0.93rem;">{{ job.description|truncatewords:30 }}</p>
+                {% endif %}
+                {% if job.deadline %}<p class="job-deadline">Application deadline: {{ job.deadline|date:"D, d M Y" }}</p>{% endif %}
+
+                {% if entry.reasons %}
+                    <div class="badge-row" aria-label="Why this role matches you">
+                        {% for reason in entry.reasons %}
+                            <span class="tag tag-match">✓ {{ reason }}</span>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <div class="tag-list" aria-label="Job interests">
+                    {% for interest in job.interests.all %}<span class="tag">{{ interest.name }}</span>{% endfor %}
+                    {% for cert in job.preferred_certifications.all %}<span class="tag tag-amber">Cert: {{ cert.name }}</span>{% endfor %}
+                </div>
+
+                <div class="form-actions" style="margin-top: 0.85rem;">
+                    {% if job.apply_link %}
+                        <a class="job-apply-link" style="margin-top: 0;" href="{{ job.apply_link }}" target="_blank" rel="noopener noreferrer">Apply for this role</a>
+                    {% endif %}
+                    <a class="button button-secondary button-sm" href="{% url 'CVreviewer' %}?job={{ job.pk }}">Tailor CV for this role</a>
+                </div>
+            </article>
+            {% endwith %}
+        {% empty %}
+            <p class="empty-state" role="status">No jobs match this interest yet.</p>
+        {% endfor %}
+    </section>
+{% endblock %}
+

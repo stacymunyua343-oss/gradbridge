@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Academic Tracker &amp; Certifications | GradBridge{% endblock %}
+
+{% block extra_head %}
+<meta name="csrf-token" content="{{ csrf_token }}">
+{% endblock %}
+
+{% block content %}
+<section class="hero" aria-labelledby="academic-title">
+    <p class="eyebrow">Make your progress visible</p>
+    <h1 id="academic-title">Academic Tracker &amp; Certification Roadmap</h1>
+    <p>Track course results, understand your strengths, discover recommended professional certifications, and turn academic momentum into career-ready next steps.</p>
+</section>
+
+{% if messages %}
+    {% for message in messages %}<p class="notice notice-success" role="status">{{ message }}</p>{% endfor %}
+{% endif %}
+
+{{ academic_state|json_script:"academic-tracker-data" }}
+<div id="react-academic-tracker">
+
+<section class="grid-3" aria-label="Academic summary">
+    <article class="stat-card">
+        <p class="stat-label">Cumulative GPA</p>
+        <p class="stat-value">{% if gpa.gpa != None %}{{ gpa.gpa|floatformat:2 }}{% else %}—{% endif %}</p>
+        <p class="stat-sub">{{ gpa.standing }}</p>
+    </article>
+    <article class="stat-card">
+        <p class="stat-label">Credits tracked</p>
+        <p class="stat-value">{{ gpa.total_credits|floatformat:1 }}</p>
+        <p class="stat-sub">{{ gpa.unit_count }} course{{ gpa.unit_count|pluralize }}</p>
+    </article>
+    <article class="stat-card">
+        <p class="stat-label">GPA goal</p>
+        <p class="stat-value">{% if student.target_gpa %}{{ student.target_gpa|floatformat:2 }}{% else %}3.50{% endif %}</p>
+        <form class="inline-form" method="post" aria-label="Set GPA goal">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_target">
+            <label class="sr-only" for="target-gpa">GPA goal</label>
+            <input id="target-gpa" name="target_gpa" type="number" min="0" max="4" step="0.01" value="{% if student.target_gpa %}{{ student.target_gpa }}{% else %}3.50{% endif %}">
+            <button class="button button-secondary button-sm" type="submit">Update goal</button>
+        </form>
+    </article>
+</section>
+
+<section class="panel" aria-labelledby="gpa-history-title">
+    <div class="panel-heading">
+        <h2 id="gpa-history-title">GPA over time</h2>
+        <p>Semester GPA is credit-weighted. Your cumulative GPA updates as you add courses.</p>
+    </div>
+    {% if gpa.semesters %}
+    <div class="gpa-chart">
+        <svg viewBox="0 0 400 220" role="img" aria-labelledby="gpa-chart-title gpa-chart-desc">
+            <title id="gpa-chart-title">Semester GPA trend</title>
+            <desc id="gpa-chart-desc">{% for semester in gpa.semesters %}{{ semester.semester }}: {{ semester.gpa }} GPA. {% endfor %}</desc>
+            <line x1="25" y1="180" x2="375" y2="180" stroke="#cbd5e1" stroke-width="2"></line>
+            <line x1="25" y1="40" x2="25" y2="180" stroke="#cbd5e1" stroke-width="2"></line>
+            <polyline points="{{ chart_points }}" fill="none" stroke="#0f766e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></polyline>
+            {% for semester in gpa.semesters %}
+                {% with x=forloop.counter0 %}
+                <text x="25" y="205" font-size="0"></text>
+                {% endwith %}
+            {% endfor %}
+        </svg>
+        <ol class="semester-legend">
+            {% for semester in gpa.semesters %}
+            <li><span>{{ semester.semester }}</span><strong>{{ semester.gpa|floatformat:2 }}</strong></li>
+            {% endfor %}
+        </ol>
+    </div>
+    {% else %}
+    <p class="empty-state" role="status">Your GPA chart will appear here after you add your first course.</p>
+    {% endif %}
+</section>
+
+<section class="panel" aria-labelledby="add-course-title">
+    <div class="panel-heading">
+        <h2 id="add-course-title">Add a course result</h2>
+        <p>Enter the course, semester, credit hours, and grade shown on your transcript.</p>
+    </div>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_course">
+        {{ unit_form.non_field_errors }}
+        <div class="form-grid">
+            {% for field in unit_form %}
+            <div class="form-field">
+                {{ field.label_tag }}{{ field }}
+                {% for error in field.errors %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+        <button class="button button-primary" type="submit">Add course</button>
+    </form>
+</section>
+
+<section class="grid-2">
+    <div class="panel">
+        <div class="panel-heading">
+            <h2>Course history</h2>
+            <p>Your grades and credit hours contribute to the weighted GPA.</p>
+        </div>
+        {% if units %}
+        <div class="unit-table-wrap">
+            <table class="unit-table">
+                <thead><tr><th>Course</th><th>Semester</th><th>Credits</th><th>Grade</th><th>GPA points</th><th><span class="sr-only">Actions</span></th></tr></thead>
+                <tbody>
+                {% for unit in units %}
+                    <tr>
+                        <td>{% if unit.code %}<strong>{{ unit.code }}</strong><br>{% endif %}{{ unit.name }}</td>
+                        <td>{{ unit.semester }}</td><td>{{ unit.credits }}</td><td>{{ unit.grade }}</td><td>{{ unit.grade_point|floatformat:1 }}</td>
+                        <td>
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete_course">
+                                <input type="hidden" name="course_id" value="{{ unit.pk }}">
+                                <button class="button button-danger-ghost" type="submit" aria-label="Remove {{ unit.name }}">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty-state" role="status">No course results yet. Add your first result to start tracking your progress.</p>
+        {% endif %}
+    </div>
+
+    <div class="panel">
+        <div class="panel-heading">
+            <h2>Your academic strengths</h2>
+            <p>Areas with the strongest credit-weighted results so far.</p>
+        </div>
+        {% if strengths %}
+        <ol class="strength-list">
+            {% for strength in strengths %}
+            <li><span>{{ strength.area }}</span><strong>{{ strength.average|floatformat:2 }} / 4.00</strong><small>{{ strength.courses }} course{{ strength.courses|pluralize }}</small></li>
+            {% endfor %}
+        </ol>
+        {% else %}
+        <p class="empty-state" role="status">Add graded courses to see your strongest subject areas.</p>
+        {% endif %}
+    </div>
+</section>
+
+<section class="panel" aria-labelledby="short-courses-title">
+    <div class="panel-heading">
+        <h2 id="short-courses-title">Short courses to explore</h2>
+        <p>Selected for your interests, study area, academic strengths, and CV skills.</p>
+    </div>
+    <div class="grid-2">
+        {% for course in short_courses %}
+        <article class="cert-card">
+            <div>
+                <span class="match-badge">{{ course.match_score }}% match</span>
+                <h3>{{ course.title }}</h3>
+                <p class="cert-meta">{{ course.provider }}</p>
+                <p>{{ course.description }}</p>
+                {% if course.match_reasons %}<p class="field-help">{{ course.match_reasons|join:" · " }}</p>{% endif %}
+            </div>
+            <a class="button button-secondary button-sm" href="{{ course.url }}" target="_blank" rel="noopener noreferrer">Explore course</a>
+        </article>
+        {% empty %}
+        <p class="empty-state" role="status">Course recommendations will appear when the catalog is seeded.</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="panel" aria-labelledby="certifications-title">
+    <div class="panel-heading">
+        <h2 id="certifications-title">Certification roadmap</h2>
+        <p>Choose a suggested certification and update its status as you progress.</p>
+    </div>
+    <div class="grid-2">
+        {% for cert in certifications %}
+        <article class="cert-card">
+            <div>
+                <span class="match-badge">{{ cert.match_score }}% match</span>
+                <h3>{{ cert.name }}</h3>
+                <p class="cert-meta">{{ cert.provider }} · {{ cert.get_level_display }} · {{ cert.duration }}</p>
+                <p>{{ cert.description }}</p>
+                {% if cert.match_reasons %}<p class="field-help">{{ cert.match_reasons|join:" · " }}</p>{% endif %}
+            </div>
+            <form method="post" class="inline-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update_certification">
+                <input type="hidden" name="certification_id" value="{{ cert.pk }}">
+                <label for="cert-status-{{ cert.pk }}">Status</label>
+                <select id="cert-status-{{ cert.pk }}" name="status">
+                    <option value="interested" {% if cert.tracked_record.status == "interested" %}selected{% endif %}>Planned</option>
+                    <option value="in_progress" {% if cert.tracked_record.status == "in_progress" %}selected{% endif %}>In progress</option>
+                    <option value="completed" {% if cert.tracked_record.status == "completed" %}selected{% endif %}>Completed</option>
+                </select>
+                <button class="button button-secondary button-sm" type="submit">Save status</button>
+            </form>
+        </article>
+        {% empty %}
+        <p class="empty-state" role="status">Suggested certifications will appear when the catalog is seeded.</p>
+        {% endfor %}
+    </div>
+</section>
+</div>
+
+<section class="panel" aria-labelledby="custom-cert-title">
+    <div class="panel-heading">
+        <h2 id="custom-cert-title">Add your own certification</h2>
+        <p>Track a credential even if it is not in the suggested catalog.</p>
+    </div>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_custom_certification">
+        {{ custom_certification_form.non_field_errors }}
+        <div class="form-grid">
+            {% for field in custom_certification_form %}
+            <div class="form-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+            {% endfor %}
+        </div>
+        <button class="button button-primary" type="submit">Add certification</button>
+    </form>
+    {% if custom_certifications %}
+    <ul class="custom-cert-list">
+        {% for cert in custom_certifications %}
+        <li>
+            <strong>{{ cert.name }}</strong> — {{ cert.provider|default:"Independent" }} ({{ cert.get_status_display }})
+            <form method="post" class="inline-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update_custom_certification">
+                <input type="hidden" name="certification_id" value="{{ cert.pk }}">
+                <label class="sr-only" for="custom-status-{{ cert.pk }}">Status for {{ cert.name }}</label>
+                <select id="custom-status-{{ cert.pk }}" name="status">
+                    {% for value, label in cert.STATUS_CHOICES %}<option value="{{ value }}" {% if cert.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+                <button class="button button-secondary button-sm" type="submit">Update</button>
+            </form>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete_custom_certification">
+                <input type="hidden" name="certification_id" value="{{ cert.pk }}">
+                <button class="button button-danger-ghost" type="submit" aria-label="Remove {{ cert.name }}">Remove</button>
+            </form>
+        </li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/gradbridge-react.js' %}"></script>
+{% endblock %}

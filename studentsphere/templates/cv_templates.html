@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Sample CV Templates | GradBridge{% endblock %}
+
+{% block content %}
+    <section class="hero" aria-labelledby="gallery-title">
+        <p class="eyebrow">CV resources</p>
+        <h1 id="gallery-title">ATS-friendly CV templates</h1>
+        <p>Choose a simple, single-column starting point and replace every example with your own accurate information.</p>
+    </section>
+
+    <section class="template-grid" aria-label="Available CV templates">
+        {% for template in templates %}
+            <article class="panel template-card">
+                <p class="template-category">{{ template.category }}</p>
+                <h2>{{ template.title }}</h2>
+                <p>{{ template.description }}</p>
+                <div class="card-actions">
+                    <a class="button button-secondary" href="{% url 'cv-template-detail' slug=template.slug %}">Preview template</a>
+                    <a class="text-link" href="{% url 'cv-template-download' slug=template.slug %}">Download DOCX</a>
+                </div>
+            </article>
+        {% endfor %}
+    </section>
+
+    <p class="resource-note">The samples use placeholder contact details and experience. Edit them to reflect your own background before applying.</p>
+{% endblock %}
